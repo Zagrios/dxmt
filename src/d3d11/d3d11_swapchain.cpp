@@ -383,7 +383,13 @@ public:
     DXGI_MODE_DESC1 preferred_mode = *pDisplayMode;
     DXGI_MODE_DESC1 selected_mode = {};
 
-    if (!(desc_.Flags & DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH)) {
+    // When Wine emulates display modes, the requested size costs no real mode switch
+    // (WINE_OBELISK_EMULATE_MODES, read as win32u reads it)
+    static const bool emulated_modes = [] {
+      auto value = env::getEnvVar("WINE_OBELISK_EMULATE_MODES");
+      return !value.empty() && value[0] != '0';
+    }();
+    if (!(desc_.Flags & DXGI_SWAP_CHAIN_FLAG_ALLOW_MODE_SWITCH) && !emulated_modes) {
       preferred_mode.Width = 0;
       preferred_mode.Height = 0;
     }
