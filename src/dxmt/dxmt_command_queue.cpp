@@ -20,6 +20,7 @@
 #include "dxmt_command_queue.hpp"
 #include "Metal.hpp"
 #include "config/config.hpp"
+#include "dxgi.h"
 #include "dxmt_statistics.hpp"
 #include "util_env.hpp"
 #include "util_win32_compat.h"
@@ -64,7 +65,7 @@ CommandQueue::CommandQueue(WMT::Device device) :
   event = device.newSharedEvent();
 
   int32_t latency_cap = Config::getInstance().getOption<int32_t>("dxgi.maxFrameLatency", 0);
-  if (latency_cap >= 1 && latency_cap <= 16)
+  if (latency_cap >= 1 && latency_cap <= DXGI_MAX_SWAP_CHAIN_BUFFERS)
     max_latency_cap_ = latency_cap;
 
   std::string env = env::getEnvVar("DXMT_CAPTURE_FRAME");
