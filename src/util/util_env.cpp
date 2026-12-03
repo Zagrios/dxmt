@@ -58,7 +58,7 @@ size_t matchFileExtension(const std::string &name, const char *ext) {
 
 std::string getExeName() {
   std::string fullPath = getExePath();
-  auto n = fullPath.find_last_of(env::PlatformDirSlash);
+  auto n = fullPath.find_last_of("\\/");
 
   return (n != std::string::npos) ? fullPath.substr(n + 1) : fullPath;
 }
@@ -91,7 +91,10 @@ std::string getExePath() {
 
   return std::string(exePath.begin(), exePath.begin() + count);
 #else
-  return std::string(""); //TODO
+  // A native host process runs no exe: take the game's name from
+  // DXMT_APP_NAME, as a Windows path so that the app profiles match it
+  std::string name = getEnvVar("DXMT_APP_NAME");
+  return name.empty() ? name : "\\" + name;
 #endif
 }
 
