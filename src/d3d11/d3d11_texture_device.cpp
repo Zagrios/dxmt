@@ -453,7 +453,14 @@ HRESULT CreateDeviceTextureInternal(MTLD3D11Device *pDevice,
       );
       if (SUCCEEDED(hr)) {
         texture = std::move(shm_texture);
-        initialize(std::move(shm_allocation));
+        if (pInitialData) {
+          initialize(std::move(shm_allocation));
+          initializer.wait(initializer.flushToWait());
+        } else {
+          /* Fresh shm is already zeroed. A deferred GPU clear could overwrite
+           * another device's first write after it opens the texture. */
+          texture->rename(std::move(shm_allocation));
+        }
         *ppTexture = reinterpret_cast<typename tag::COM_IMPL *>(
             ref(new DeviceTexture<tag>(&finalDesc, std::move(texture), pod, pDevice))
         );
