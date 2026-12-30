@@ -255,6 +255,7 @@ struct WMTSamplerInfo {
   bool normalized_coords;
   bool lod_average;
   bool support_argument_buffers;
+  bool force_cube_seams;
   uint64_t gpu_resource_id; // out
 };
 

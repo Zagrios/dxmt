@@ -1,5 +1,6 @@
 #include "ftl.hpp"
 #include "dxmt_format.hpp"
+#include "dxmt_swizzled_format.h"
 #include "util_error.hpp"
 #include "dxgi.h"
 #include <cassert>
@@ -436,11 +437,65 @@ DepthStencilPlanarFlags(WMTPixelFormat format) {
 
 int32_t
 MTLQueryDXGIFormat(WMT::Device device, uint32_t format, MTL_DXGI_FORMAT_DESC &description) {
+  if (mullion_is_swizzled_format(format)) {
+    uint32_t base = mullion_swizzled_base(format);
+    if (mullion_swizzled_srgb(format)) {
+      switch (base) {
+      case DXGI_FORMAT_B8G8R8A8_UNORM:
+        base = DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
+        break;
+      case DXGI_FORMAT_B8G8R8X8_UNORM:
+        base = DXGI_FORMAT_B8G8R8X8_UNORM_SRGB;
+        break;
+      case DXGI_FORMAT_R8G8B8A8_UNORM:
+        base = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+        break;
+      case DXGI_FORMAT_BC1_UNORM:
+        base = DXGI_FORMAT_BC1_UNORM_SRGB;
+        break;
+      case DXGI_FORMAT_BC2_UNORM:
+        base = DXGI_FORMAT_BC2_UNORM_SRGB;
+        break;
+      case DXGI_FORMAT_BC3_UNORM:
+        base = DXGI_FORMAT_BC3_UNORM_SRGB;
+        break;
+      case DXGI_FORMAT_BC7_UNORM:
+        base = DXGI_FORMAT_BC7_UNORM_SRGB;
+        break;
+      default:
+        return E_FAIL;
+      }
+    }
+    int32_t hr = MTLQueryDXGIFormat(device, base, description);
+    if (hr < 0)
+      return hr;
+    if ((description.Flag & MTL_DXGI_FORMAT_TYPELESS) || description.PixelFormat == WMTPixelFormatInvalid)
+      return E_FAIL;
+    const uint32_t view = mullion_swizzled_bits(format) << 12;
+    uint32_t swizzle = 0;
+    for (uint32_t channel = 0; channel < 4; channel++) {
+      const uint32_t own = WMTTextureSwizzleRed + channel;
+      uint32_t source = DECODE_FORMAT_COMPONENT_SWIZZLE(view, channel, own);
+      if (source >= WMTTextureSwizzleRed)
+        source = DECODE_FORMAT_COMPONENT_SWIZZLE(description.PixelFormat, (source - WMTTextureSwizzleRed), source);
+      swizzle |= ENCODE_FORMAT_COMPONENT_OFFSET(source, own) << (21 - 3 * channel);
+    }
+    description.PixelFormat = WMTPixelFormat(ORIGINAL_FORMAT(description.PixelFormat) | swizzle);
+    description.AttributeFormat = WMTAttributeFormatInvalid;
+    return S_OK;
+  }
+
   description.PixelFormat = WMTPixelFormatInvalid;
   description.AttributeFormat = WMTAttributeFormatInvalid;
   description.BytesPerTexel = 0;
   description.PlanarCount = 1;
   description.Flag = 0;
+
+  if (format == static_cast<uint32_t>(MULLION_FORMAT_B10G10R10A2_UNORM)) {
+    description.PixelFormat = WMTPixelFormatBGR10A2Unorm;
+    description.BytesPerTexel = 4;
+    return S_OK;
+  }
 
   switch (format) {
   case DXGI_FORMAT_R32G32B32A32_TYPELESS: {

@@ -4,16 +4,17 @@
 namespace dxmt {
 
 void FixDepthStencilFormat(Texture *pTexture, MTL_DXGI_FORMAT_DESC &Desc) {
+  const uint32_t swizzle = Desc.PixelFormat & WMTPixelFormatCustomSwizzle;
   switch (pTexture->pixelFormat()) {
   case WMTPixelFormatDepth16Unorm:
     // DXGI_FORMAT_R16_TYPELESS
     // DXGI_FORMAT_R16_UNORM
-    Desc.PixelFormat = WMTPixelFormatDepth16Unorm;
+    Desc.PixelFormat = WMTPixelFormat(WMTPixelFormatDepth16Unorm | swizzle);
     break;
   case WMTPixelFormatDepth32Float:
     // DXGI_FORMAT_R32_TYPELESS
     // DXGI_FORMAT_R32_FLOAT
-    Desc.PixelFormat = WMTPixelFormatDepth32Float;
+    Desc.PixelFormat = WMTPixelFormat(WMTPixelFormatDepth32Float | swizzle);
     break;
   default:
     break;

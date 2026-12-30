@@ -21,6 +21,7 @@
 #include "d3d11_device.hpp"
 #include "d3d11_state_object.hpp"
 #include "dxmt_sampler.hpp"
+#include "dxmt_swizzled_format.h"
 #include "log/log.hpp"
 #include "../d3d10/d3d10_state_object.hpp"
 
@@ -777,6 +778,7 @@ StateObjectCache<D3D11_SAMPLER_DESC, D3D11SamplerState>::CreateStateObject(
 
   info.support_argument_buffers = true;
   info.normalized_coords = true;
+  info.force_cube_seams = (desc.Filter & MULLION_FILTER_CUBE_SEAMS) != 0;
 
   auto sampler = Sampler::createSampler(device->GetMTLDevice(), info, desc.MipLODBias);
 

@@ -509,7 +509,7 @@ public:
       outFormatSupport |= D3D11_FORMAT_SUPPORT_IA_INDEX_BUFFER;
     }
 
-    auto Capability = GetMTLPixelFormatCapability(metal_format.PixelFormat);
+    auto Capability = GetMTLPixelFormatCapability(WMTPixelFormat(ORIGINAL_FORMAT(metal_format.PixelFormat)));
 
     if (any_bit_set(Capability & FormatCapability::Color)) {
       outFormatSupport |= D3D11_FORMAT_SUPPORT_RENDER_TARGET;
@@ -624,7 +624,7 @@ public:
                                     metal_format))) {
         return E_INVALIDARG;
       }
-      auto Capability = GetMTLPixelFormatCapability(metal_format.PixelFormat);
+      auto Capability = GetMTLPixelFormatCapability(WMTPixelFormat(ORIGINAL_FORMAT(metal_format.PixelFormat)));
 
       if (any_bit_set(Capability & FormatCapability::TextureBufferRead)) {
         info->OutFormatSupport2 |= D3D11_FORMAT_SUPPORT2_UAV_TYPED_LOAD;

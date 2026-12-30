@@ -220,6 +220,11 @@ _MTLDevice_newSamplerState(void *obj) {
   sampler_desc.lodAverage = info->lod_average;
   sampler_desc.normalizedCoordinates = info->normalized_coords;
   sampler_desc.supportArgumentBuffers = info->support_argument_buffers;
+  if (info->force_cube_seams) {
+    SEL force_seams = @selector(setForceSeamsOnCubemapFiltering:);
+    if ([sampler_desc respondsToSelector:force_seams])
+      ((void (*)(id, SEL, BOOL))objc_msgSend)(sampler_desc, force_seams, YES);
+  }
 
   id<MTLSamplerState> sampler = [device newSamplerStateWithDescriptor:sampler_desc];
   info->gpu_resource_id = info->support_argument_buffers ? [sampler gpuResourceID]._impl : 0;
